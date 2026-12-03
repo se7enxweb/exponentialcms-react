@@ -1,0 +1,103 @@
+import { createElement, Fragment, type ReactNode } from 'react';
+import { parseRichText, safeHref, type Block, type EmbedAttributes, type Inline, type LinkAttributes, type RichTextDocument } from '@exponentialcms/richtext';
+
+export interface RichTextComponents {
+  /** The address of a link into the site (url_id, node_id, object_id); undefined: its href; null: no link. */
+  resolveLink?: (attributes: LinkAttributes) => string | null | undefined;
+  /** A link element of yours (Next.js Link, a router link); default: <a>. */
+  link?: (props: { href: string; target?: string; title?: string; children: ReactNode }) => ReactNode;
+  /** An embedded object (an image, a video); default: nothing. */
+  embed?: (attributes: EmbedAttributes, inline: boolean) => ReactNode;
+  /** A custom tag; default: <div data-custom> or <span data-custom> with its content. */
+  custom?: (name: string, attributes: Record<string, string>, children: ReactNode, inline: boolean) => ReactNode;
+  /** Added to every heading level (the page has its own h1). */
+  headingOffset?: number;
+}
+
+export interface RichTextProps extends RichTextComponents {
+  /** The stored XML (the field xml of RichText), or a tree of parseRichText(). */
+  xml?: string | null;
+  document?: RichTextDocument;
+}
+
+function inline(nodes: Inline[], c: RichTextComponents): ReactNode[] {
+  return nodes.map((node, i): ReactNode => {
+    switch (node.type) {
+      case 'text':
+        return node.value;
+      case 'strong':
+        return createElement('strong', { key: i }, ...inline(node.children, c));
+      case 'emphasis':
+        return createElement('em', { key: i }, ...inline(node.children, c));
+      case 'break':
+        return createElement('br', { key: i });
+      case 'anchor':
+        return node.name ? createElement('a', { key: i, id: node.name }) : null;
+      case 'link': {
+        const children = inline(node.children, c);
+        const resolved = c.resolveLink ? c.resolveLink(node.attributes) : undefined;
+        const raw = resolved === undefined ? (node.attributes.href ?? null) : resolved;
+        const href = safeHref(raw && node.attributes.anchor && !raw.includes('#') ? `${raw}#${node.attributes.anchor}` : raw);
+        if (href === null) {
+          return createElement(Fragment, { key: i }, ...children);
+        }
+        const props: { href: string; target?: string; title?: string; children: ReactNode } = { href, children: createElement(Fragment, null, ...children) };
+        if (node.attributes.target === '_blank') props.target = '_blank';
+        if (node.attributes.title) props.title = node.attributes.title;
+        if (c.link) {
+          return createElement(Fragment, { key: i }, c.link(props));
+        }
+        return createElement('a', { key: i, href, target: props.target, rel: props.target ? 'noopener noreferrer' : undefined, title: props.title }, ...children);
+      }
+      case 'embed':
+        return createElement(Fragment, { key: i }, c.embed?.(node.attributes, true) ?? null);
+      case 'custom': {
+        const children = createElement(Fragment, null, ...inline(node.children, c));
+        return createElement(Fragment, { key: i }, c.custom ? c.custom(node.name, node.attributes, children, true) : createElement('span', { 'data-custom': node.name }, children));
+      }
+    }
+  });
+}
+
+function blocks(nodes: Block[], c: RichTextComponents): ReactNode[] {
+  return nodes.map((node, i): ReactNode => {
+    switch (node.type) {
+      case 'paragraph':
+        return createElement('p', { key: i, className: node.align ? `text-${node.align}` : undefined }, ...inline(node.children, c));
+      case 'heading': {
+        const level = Math.min(6, Math.max(1, node.level + (c.headingOffset ?? 0)));
+        return createElement(`h${level}`, { key: i, id: node.anchor }, ...inline(node.children, c));
+      }
+      case 'list':
+        return createElement(node.ordered ? 'ol' : 'ul', { key: i }, ...node.items.map((item, j) => createElement('li', { key: j }, ...blocks(item, c))));
+      case 'table':
+        return createElement(
+          'table',
+          { key: i },
+          node.caption ? createElement('caption', null, node.caption) : null,
+          createElement(
+            'tbody',
+            null,
+            ...node.rows.map((row, r) =>
+              createElement('tr', { key: r }, ...row.map((cell, k) =>
+                createElement(cell.header ? 'th' : 'td', { key: k, colSpan: cell.colspan, rowSpan: cell.rowspan }, ...blocks(cell.children, c)))),
+            ),
+          ),
+        );
+      case 'literal':
+        return createElement('pre', { key: i }, node.value);
+      case 'embed':
+        return createElement(Fragment, { key: i }, c.embed?.(node.attributes, false) ?? null);
+      case 'custom': {
+        const children = createElement(Fragment, null, ...blocks(node.children, c));
+        return createElement(Fragment, { key: i }, c.custom ? c.custom(node.name, node.attributes, children, false) : createElement('div', { 'data-custom': node.name }, children));
+      }
+    }
+  });
+}
+
+/** Renders a rich text as React elements: no HTML string is ever inserted. */
+export function RichText(props: RichTextProps): ReactNode {
+  const document = props.document ?? parseRichText(props.xml);
+  return createElement(Fragment, null, ...blocks(document.children, props));
+}

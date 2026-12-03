@@ -1,0 +1,90 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createElement, act, type ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createClient, type FetchLike } from '@exponentialcms/client';
+import { ExpImage, ExponentialProvider, RichText, useExponentialClient, useQuery } from '../src/index.js';
+
+const xml = '<?xml version="1.0"?><section><paragraph>A <strong>b</strong> <link node_id="60">node</link> <link href="javascript:x()">bad</link> <link href="https://e.example/" target="_blank">ext</link></paragraph><section><header>T</header><paragraph><embed object_id="5" /></paragraph><paragraph><custom name="factbox">f</custom></paragraph></section></section>';
+
+test('RichText renders React elements, links through the resolver, no unsafe address', () => {
+  const html = renderToStaticMarkup(
+    createElement(RichText, {
+      xml,
+      headingOffset: 1,
+      resolveLink: (l) => (l.nodeId ? `/node/${l.nodeId}` : undefined),
+      embed: (e) => createElement('figure', { 'data-id': e.objectId }),
+    }),
+  );
+  assert.equal(
+    html,
+    '<p>A <strong>b</strong> <a href="/node/60">node</a> bad <a href="https://e.example/" target="_blank" rel="noopener noreferrer">ext</a></p>' +
+      '<h2>T</h2><figure data-id="5"></figure><p><span data-custom="factbox">f</span></p>',
+  );
+});
+
+test('a link component of yours', () => {
+  const html = renderToStaticMarkup(
+    createElement(RichText, { xml: '<section><paragraph><link href="/a">x</link></paragraph></section>', link: (p) => createElement('a', { href: p.href, 'data-router': '1' }, p.children) }),
+  );
+  assert.equal(html, '<p><a href="/a" data-router="1">x</a></p>');
+});
+
+test('ExpImage picks the alias and a srcset', () => {
+  const image = {
+    alt: 'Harbour',
+    variations: [
+      { alias: 'small', url: '/s.jpg', width: 300, height: 200 },
+      { alias: 'large', url: '/l.jpg', width: 1200, height: 800 },
+    ],
+  };
+  assert.equal(
+    renderToStaticMarkup(createElement(ExpImage, { image, alias: 'small', srcSetAliases: ['small', 'large'], sizes: '100vw' })),
+    '<img src="/s.jpg" width="300" height="200" alt="Harbour" srcSet="/s.jpg 300w, /l.jpg 1200w" sizes="100vw" loading="lazy" decoding="async"/>',
+  );
+  assert.equal(renderToStaticMarkup(createElement(ExpImage, { image, alias: 'missing' })), '');
+});
+
+test('the hooks need a provider', () => {
+  function Bare(): ReactNode {
+    useExponentialClient();
+    return null;
+  }
+  assert.throws(() => renderToStaticMarkup(createElement(Bare)), /ExponentialProvider/);
+});
+
+test('useQuery loads and follows its variables', async () => {
+  const calls: string[] = [];
+  const fetch: FetchLike = async (_url, init) => {
+    const body = JSON.parse(String(init.body)) as { variables: { id: number } };
+    calls.push(String(body.variables.id));
+    return new Response(JSON.stringify({ data: { node: { name: `n${body.variables.id}` } } }), { headers: { 'X-Exponential-Cache-Tags': 'ez-all c1' } });
+  };
+  const client = createClient({ url: 'https://example.com', fetch });
+  const seen: string[] = [];
+  function Node(props: { id: number }): ReactNode {
+    const { data, loading, result } = useQuery<{ node: { name: string } }, { id: number }>('query ($id: Int) { node(id: $id) { name } }', { id: props.id });
+    seen.push(loading ? 'loading' : `${data?.node.name ?? ''} ${result?.cacheTags.join(',') ?? ''}`);
+    return null;
+  }
+  const tree = (id: number) => createElement(ExponentialProvider, { client }, createElement(Node, { id }));
+  const root = await createTestRoot();
+  await act(async () => root.render(tree(1)));
+  await act(async () => root.render(tree(2)));
+  root.unmount();
+  assert.deepEqual(calls, ['1', '2']);
+  assert.ok(seen.includes('n1 ez-all,c1'));
+  assert.equal(seen[seen.length - 1], 'n2 ez-all,c1');
+});
+
+/** A root of react-dom on the DOM of happy-dom (effects run only with a client root). */
+async function createTestRoot(): Promise<{ render(node: ReactNode): void; unmount(): void }> {
+  const { GlobalRegistrator } = await import('@happy-dom/global-registrator');
+  if (!GlobalRegistrator.isRegistered) {
+    GlobalRegistrator.register();
+  }
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(document.createElement('div'));
+  return { render: (node) => root.render(node), unmount: () => root.unmount() };
+}
