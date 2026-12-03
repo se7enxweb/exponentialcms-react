@@ -71,7 +71,7 @@ test('useQuery loads and follows its variables', async () => {
   const root = await createTestRoot();
   await act(async () => root.render(tree(1)));
   await act(async () => root.render(tree(2)));
-  root.unmount();
+  await act(async () => root.unmount());
   assert.deepEqual(calls, ['1', '2']);
   assert.ok(seen.includes('n1 ez-all,c1'));
   assert.equal(seen[seen.length - 1], 'n2 ez-all,c1');
@@ -88,3 +88,13 @@ async function createTestRoot(): Promise<{ render(node: ReactNode): void; unmoun
   const root = createRoot(document.createElement('div'));
   return { render: (node) => root.render(node), unmount: () => root.unmount() };
 }
+
+test('review fixes: unsafe image addresses and alignments are left out', async () => {
+  const { safeImageUrl } = await import('../src/index.js');
+  assert.equal(safeImageUrl('javascript:alert(1)'), null);
+  assert.equal(safeImageUrl('/var/storage/a.jpg'), '/var/storage/a.jpg');
+  const image = { variations: [{ alias: 'a', url: 'javascript:x()', width: 1, height: 1 }, { alias: 'b', url: '/b.jpg', width: 2, height: 2 }, { alias: 'c', url: 'x.jpg 9w, javascript:y()', width: 3, height: 3 }] };
+  assert.equal(renderToStaticMarkup(createElement(ExpImage, { image, alias: 'a' })), '');
+  assert.doesNotMatch(renderToStaticMarkup(createElement(ExpImage, { image, alias: 'b', srcSetAliases: ['a', 'b', 'c'] })), /javascript/);
+  assert.equal(renderToStaticMarkup(createElement(RichText, { xml: '<section><paragraph align="x&quot; y">t</paragraph></section>' })), '<p>t</p>');
+});

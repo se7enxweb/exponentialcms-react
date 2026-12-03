@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ClientResult, ExponentialError, TypedDocument } from '@exponentialcms/client';
 import { useExponentialClient } from './context.js';
 
@@ -18,8 +18,9 @@ export interface QueryOptions {
 }
 
 /**
- * Runs a query in the browser and follows its variables: a new request when they change, the old one aborted. For
- * pages rendered on the server, call the client in the server component instead.
+ * Runs a query in the browser and follows its variables: a new request when they change, the old one aborted. While
+ * the new answer loads, data and result keep the previous answer (loading is true), so a list does not flash empty;
+ * skip keeps them too. For pages rendered on the server, call the client in the server component instead.
  */
 export function useQuery<TData = unknown, TVariables extends Record<string, unknown> = Record<string, unknown>>(
   document: TypedDocument<TData, TVariables> | string,
@@ -30,8 +31,6 @@ export function useQuery<TData = unknown, TVariables extends Record<string, unkn
   const key = JSON.stringify(variables ?? null);
   const [state, setState] = useState<Omit<QueryState<TData>, 'refetch'>>({ data: undefined, result: undefined, error: undefined, loading: !options.skip });
   const [run, setRun] = useState(0);
-  const variablesRef = useRef(variables);
-  variablesRef.current = variables;
   useEffect(() => {
     if (options.skip) {
       setState((s) => ({ ...s, loading: false }));
@@ -39,7 +38,9 @@ export function useQuery<TData = unknown, TVariables extends Record<string, unkn
     }
     const controller = new AbortController();
     setState((s) => ({ ...s, loading: true, error: undefined }));
-    client.execute<TData, TVariables>(document, variablesRef.current, { signal: controller.signal }).then(
+    // the variables come from their key: the effect runs when they change, not when an equal object is passed
+    const current = key === 'null' ? undefined : (JSON.parse(key) as TVariables);
+    client.execute<TData, TVariables>(document, current, { signal: controller.signal }).then(
       (result) => {
         if (!controller.signal.aborted) {
           setState({ data: result.data, result, error: undefined, loading: false });

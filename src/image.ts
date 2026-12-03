@@ -1,5 +1,16 @@
 import { createElement, type ReactNode } from 'react';
 
+/** An image address that is safe in src: http(s) or a path on the site; anything else (javascript:, data:) is not. */
+export function safeImageUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  // eslint-disable-next-line no-control-regex -- control characters hide a scheme from naive checks
+  const probe = trimmed.replace(/[\u0000-\u0020\u007f]+/g, '').toLowerCase();
+  if (/^https?:\/\//.test(probe)) return trimmed;
+  if (/^[a-z][a-z0-9+.-]*:/.test(probe) || probe.replace(/\\/g, '/').startsWith('//')) return null;
+  return trimmed;
+}
+
 /** The fields of an Image (GraphQL) the component reads: ask for variations(aliases: [...]) and alt. */
 export interface ImageValue {
   alt?: string | null;
@@ -23,16 +34,17 @@ export interface ExpImageProps {
 export function ExpImage(props: ExpImageProps): ReactNode {
   const variations = props.image?.variations ?? [];
   const main = variations.find((v) => v.alias === props.alias);
-  if (!main?.url) {
+  const src = safeImageUrl(main?.url);
+  if (!main || src === null) {
     return null;
   }
   const srcSet = (props.srcSetAliases ?? [])
     .map((alias) => variations.find((v) => v.alias === alias))
-    .filter((v): v is { alias: string; url: string; width: number; height: number | null } => Boolean(v?.url && v.width))
+    .filter((v): v is { alias: string; url: string; width: number; height: number | null } => Boolean(v?.url && v.width && safeImageUrl(v.url) !== null && !/[\s,]/.test(v.url.trim())))
     .map((v) => `${v.url} ${v.width}w`)
     .join(', ');
   return createElement('img', {
-    src: main.url,
+    src,
     width: main.width ?? undefined,
     height: main.height ?? undefined,
     alt: props.image?.alt ?? props.alt ?? '',

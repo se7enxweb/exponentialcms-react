@@ -63,7 +63,7 @@ function blocks(nodes: Block[], c: RichTextComponents): ReactNode[] {
   return nodes.map((node, i): ReactNode => {
     switch (node.type) {
       case 'paragraph':
-        return createElement('p', { key: i, className: node.align ? `text-${node.align}` : undefined }, ...inline(node.children, c));
+        return createElement('p', { key: i, className: node.align && /^(left|right|center|justify)$/.test(node.align) ? `text-${node.align}` : undefined }, ...inline(node.children, c));
       case 'heading': {
         const level = Math.min(6, Math.max(1, node.level + (c.headingOffset ?? 0)));
         return createElement(`h${level}`, { key: i, id: node.anchor }, ...inline(node.children, c));
