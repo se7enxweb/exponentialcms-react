@@ -68,7 +68,8 @@ document both are inferred.
 | `xml` | `string \| null \| undefined` | none | The stored XML of an `ezxmltext` field (`body { xml }`). Missing, `undefined`, `null` or empty renders nothing, so `data?.node?.body?.xml` can be passed as it is. |
 | `document` | `RichTextDocument` | none | A tree of `parseRichText()`; wins over `xml`. Parse once, render many times. |
 | `headingOffset` | `number` | `0` | Added to every heading level; the result stays within 1 to 6. Use `1` when the page has its own `<h1>`. |
-| `resolveLink` | `(attributes: LinkAttributes) => string \| null \| undefined` | none | The address of a link: a string (checked by `safeHref`), `undefined` (use the link's own `href`), `null` (no link, text only). |
+| `resolveLink` | `(attributes: LinkAttributes) => string \| null \| undefined` | none | The address of a link: a string (checked by `safeHref`), `undefined` (use `links`, then the link's own `href`), `null` (no link, text only). |
+| `links` | `readonly RichTextLink[] \| null \| undefined` | none | The field `links` of `RichText` (`body { xml links { urlId nodeId objectId href anchor } }`, Exponential 6.0.15 and later): addresses of links into the site, resolved by the server with the reader's rights. Used for a link `resolveLink` leaves `undefined`. |
 | `link` | `(props: { href; target?; title?; children }) => ReactNode` | `<a>` | Your link component (a router link). `target` is `'_blank'` or absent. Add `rel` yourself for `_blank`. |
 | `embed` | `(attributes: EmbedAttributes, inline: boolean) => ReactNode` | renders nothing | An embedded object (`object_id`, `node_id`, `view`, `size`, `align`, `class`, `raw`). |
 | `custom` | `(name, attributes, children, inline) => ReactNode` | `<span data-custom>` / `<div data-custom>` | A custom tag (`factbox`, `quote` ...). `children` is its rendered content. |

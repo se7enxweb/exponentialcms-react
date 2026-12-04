@@ -1,5 +1,5 @@
 import { createElement, Fragment, type ReactNode } from 'react';
-import { parseRichText, safeHref, type Block, type EmbedAttributes, type Inline, type LinkAttributes, type RichTextDocument } from '@exponentialcms/richtext';
+import { hrefFromLinks, parseRichText, safeHref, type Block, type EmbedAttributes, type Inline, type LinkAttributes, type RichTextDocument, type RichTextLink } from '@exponentialcms/richtext';
 
 /**
  * How `RichText` renders what belongs to your site: link addresses, your router's link component, embedded objects,
@@ -19,8 +19,14 @@ import { parseRichText, safeHref, type Block, type EmbedAttributes, type Inline,
  * ```
  */
 export interface RichTextComponents {
-  /** The address of a link into the site (url_id, node_id, object_id); undefined: its href; null: no link. */
+  /** The address of a link into the site (url_id, node_id, object_id); undefined: `links`, then its href; null: no link. */
   resolveLink?: (attributes: LinkAttributes) => string | null | undefined;
+  /**
+   * The links of the field as the GraphQL API answers them (`body { xml links { urlId nodeId objectId href anchor } }`,
+   * Exponential 6.0.15 and later): a link `resolveLink` does not resolve takes the address the site links to from
+   * here (`hrefFromLinks` of `@exponentialcms/richtext`); `href: null` renders the text without a link.
+   */
+  links?: readonly RichTextLink[] | null | undefined;
   /** A link element of yours (Next.js Link, a router link); default: <a>. */
   link?: (props: { href: string; target?: string; title?: string; children: ReactNode }) => ReactNode;
   /** An embedded object (an image, a video); default: nothing. */
@@ -65,7 +71,10 @@ function inline(nodes: Inline[], c: RichTextComponents): ReactNode[] {
         return node.name ? createElement('a', { key: i, id: node.name }) : null;
       case 'link': {
         const children = inline(node.children, c);
-        const resolved = c.resolveLink ? c.resolveLink(node.attributes) : undefined;
+        let resolved = c.resolveLink ? c.resolveLink(node.attributes) : undefined;
+        if (resolved === undefined) {
+          resolved = hrefFromLinks(node.attributes, c.links);
+        }
         const raw = resolved === undefined ? (node.attributes.href ?? null) : resolved;
         const href = safeHref(raw && node.attributes.anchor && !raw.includes('#') ? `${raw}#${node.attributes.anchor}` : raw);
         if (href === null) {
@@ -130,18 +139,20 @@ function blocks(nodes: Block[], c: RichTextComponents): ReactNode[] {
  * Renders a rich text (`ezxmltext`) as React elements: no HTML string is ever inserted, so editors' markup cannot
  * inject script. Link addresses pass `safeHref` (`javascript:` and the like become plain text), `target="_blank"`
  * links get `rel="noopener noreferrer"`, embeds and custom tags render through your components. Ask the query for
- * the field's `xml`.
+ * the field's `xml`, and for its `links` to get the addresses of links into the site from the server.
  *
  * @param props - See {@link RichTextProps}.
  *
  * @example
  * ```tsx
+ * import type { RichTextLink } from '@exponentialcms/richtext';
  * import { RichText } from '@exponentialcms/react';
  *
- * export function Body({ xml }: { xml: string | null }) {
+ * export function Body({ xml, links }: { xml: string | null; links?: RichTextLink[] }) {
  *   return (
  *     <RichText
  *       xml={xml}
+ *       links={links}
  *       headingOffset={1}
  *       resolveLink={(l) => (l.nodeId ? `/node/${l.nodeId}` : undefined)}
  *       embed={(e) => <EmbeddedObject id={e.objectId} />}

@@ -26,7 +26,7 @@ export function Inspect() {
 | `result.cacheTags` is empty in the browser | CORS does not expose the header | `ExposedHeaders[]` on the site |
 | a CORS error | your origin is not allowed | `AllowedOrigins[]` in the siteaccess's `rest.ini` |
 | a link in rich text renders as plain text | the address is unsafe, or `resolveLink` returned `null` | check the stored link; return a string or `undefined` |
-| links to content point nowhere | `node_id` links need `resolveLink` | map node ids to addresses |
+| links to content point nowhere | `url_id`, `node_id` and `object_id` links need `links` or `resolveLink` | ask for `links { urlId nodeId objectId href anchor }` next to `xml` and pass it, or map ids to addresses |
 | embeds missing | no `embed` component (the default renders nothing) | pass `embed` |
 | `ExpImage` renders nothing | alias not in `variations(aliases: [...])`, or an unsafe URL | ask for the alias in the query |
 | headings start at `<h1>` inside an article | `headingOffset` not set | `headingOffset={1}` |

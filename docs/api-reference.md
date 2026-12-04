@@ -193,7 +193,7 @@ export function SiteName() {
 Renders a rich text (`ezxmltext`) as React elements: no HTML string is ever inserted, so editors' markup cannot
 inject script. Link addresses pass `safeHref` (`javascript:` and the like become plain text), `target="_blank"`
 links get `rel="noopener noreferrer"`, embeds and custom tags render through your components. Ask the query for
-the field's `xml`.
+the field's `xml`, and for its `links` to get the addresses of links into the site from the server.
 
 ```ts declaration
 function RichText(props: RichTextProps): ReactNode;
@@ -206,12 +206,14 @@ function RichText(props: RichTextProps): ReactNode;
 **Example**
 
 ```tsx
+import type { RichTextLink } from '@exponentialcms/richtext';
 import { RichText } from '@exponentialcms/react';
 
-export function Body({ xml }: { xml: string | null }) {
+export function Body({ xml, links }: { xml: string | null; links?: RichTextLink[] }) {
   return (
     <RichText
       xml={xml}
+      links={links}
       headingOffset={1}
       resolveLink={(l) => (l.nodeId ? `/node/${l.nodeId}` : undefined)}
       embed={(e) => <EmbeddedObject id={e.objectId} />}
@@ -230,6 +232,7 @@ custom tags, and the heading offset.
 ```ts declaration
 interface RichTextComponents {
     resolveLink?: (attributes: LinkAttributes) => string | null | undefined;
+    links?: readonly RichTextLink[] | null | undefined;
     link?: (props: {
         href: string;
         target?: string;
@@ -244,7 +247,8 @@ interface RichTextComponents {
 
 | Member | Type | Default | Description |
 |---|---|---|---|
-| `resolveLink?` | `(attributes: LinkAttributes) => string \| null \| undefined` |  | The address of a link into the site (url_id, node_id, object_id); undefined: its href; null: no link. |
+| `resolveLink?` | `(attributes: LinkAttributes) => string \| null \| undefined` |  | The address of a link into the site (url_id, node_id, object_id); undefined: `links`, then its href; null: no link. |
+| `links?` | `readonly RichTextLink[] \| null \| undefined` |  | The links of the field as the GraphQL API answers them (`body { xml links { urlId nodeId objectId href anchor } }`, Exponential 6.0.15 and later): a link `resolveLink` does not resolve takes the address the site links to from here (`hrefFromLinks` of `@exponentialcms/richtext`); `href: null` renders the text without a link. |
 | `link?` | `(props: { href: string; target?: string; title?: string; children: ReactNode }) => ReactNode` |  | A link element of yours (Next.js Link, a router link); default: <a>. |
 | `embed?` | `(attributes: EmbedAttributes, inline: boolean) => ReactNode` |  | An embedded object (an image, a video); default: nothing. |
 | `custom?` | `(name: string, attributes: Record<string, string>, children: ReactNode, inline: boolean) => ReactNode` |  | A custom tag; default: <div data-custom> or <span data-custom> with its content. |

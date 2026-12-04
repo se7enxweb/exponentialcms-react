@@ -81,8 +81,9 @@ export default () => <ExponentialProvider client={client}><Article alias="about"
 - `useQuery(document, variables, { skip })` runs in the browser: `data`, `result` (cache tags, schema hash, request
   id), `error`, `loading`, `refetch()`. A change of the variables aborts the old request. On the server (React
   Server Components, Next.js), call the client directly instead.
-- `<RichText xml | document>` renders the stored rich text with React elements; `resolveLink`, `link` (your router's
-  link), `embed` and `custom` render what belongs to your site; unsafe addresses are dropped.
+- `<RichText xml | document>` renders the stored rich text with React elements; `links` (the field `links` of
+  `RichText`: the addresses the server resolved for links into the site), `resolveLink`, `link` (your router's link),
+  `embed` and `custom` render what belongs to your site; unsafe addresses are dropped.
 - `<ExpImage image alias srcSetAliases sizes>` renders one alias with width and height, and a srcset of others.
 
 

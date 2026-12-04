@@ -166,3 +166,23 @@ test('the server entry renders without a provider', async () => {
   assert.match(html, /<strong>there<\/strong>/);
   assert.equal(server.safeImageUrl('javascript:alert(1)'), null);
 });
+
+test('RichText takes link addresses from the links of the GraphQL answer when no resolveLink gives one', () => {
+  const body = '<section><paragraph><link url_id="12">site</link> <link node_id="60" anchor_name="team">team</link> <link node_id="77">secret</link> <link object_id="9">bad</link></paragraph></section>';
+  const links = [
+    { urlId: 12, url: 'https://exponential.earth/', href: 'https://exponential.earth/', anchor: null },
+    { nodeId: 60, objectId: 59, href: 'https://example.com/news#team', anchor: 'team' },
+    { nodeId: 77, href: null },
+    { objectId: 9, href: 'javascript:alert(1)' },
+  ];
+  assert.equal(
+    renderToStaticMarkup(createElement(RichText, { xml: body, links })),
+    '<p><a href="https://exponential.earth/">site</a> <a href="https://example.com/news#team">team</a> secret bad</p>',
+  );
+  assert.equal(
+    renderToStaticMarkup(createElement(RichText, { xml: body, links, resolveLink: (l) => (l.nodeId === 60 ? '/news' : undefined) })),
+    '<p><a href="https://exponential.earth/">site</a> <a href="/news#team">team</a> secret bad</p>',
+    'resolveLink wins, undefined falls back to links',
+  );
+  assert.equal(renderToStaticMarkup(createElement(RichText, { xml: body })), '<p>site team secret bad</p>', 'no links, no resolver: text only');
+});

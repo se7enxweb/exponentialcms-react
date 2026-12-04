@@ -50,8 +50,12 @@ Not rendered (kept in the tree, available through `document`): table cell alignm
 
 For each link, in order:
 
-1. `resolveLink(attributes)`, if given: a string is the address; `null` means no link; `undefined` means use the
-   link's own `href`.
+1. `resolveLink(attributes)`, if given: a string is the address; `null` means no link; `undefined` means look
+   further.
+   Then `links`, if given (the field `links` of `RichText` in GraphQL, Exponential 6.0.15 and later:
+   `body { xml links { urlId nodeId objectId href anchor } }`): the entry that names the link by `urlId`, `nodeId`,
+   `objectId` or a remote id gives the address the site itself links to; `href: null` (the reader may not read the
+   content) means no link. Otherwise the link's own `href`.
 2. `anchor_name` is appended as `#anchor` when the address has no `#` yet.
 3. The address must pass `safeHref`: `javascript:`, `data:`, `vbscript:` and similar become **plain text** (the
    children without a link).
