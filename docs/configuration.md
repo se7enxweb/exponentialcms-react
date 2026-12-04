@@ -22,7 +22,7 @@ function Page({ alias, ready }: { alias: string; ready: boolean }) {
   return (
     <>
       <ExpImage image={data?.node?.image} alias="m" srcSetAliases={['m', 'l']} sizes="100vw" className="hero" loading="eager" alt="" />
-      <RichText xml={data?.node?.body.xml ?? null} headingOffset={1} resolveLink={() => undefined} link={(p) => <a href={p.href}>{p.children}</a>}
+      <RichText xml={data?.node?.body.xml} headingOffset={1} resolveLink={() => undefined} link={(p) => <a href={p.href}>{p.children}</a>}
                 embed={() => null} custom={(_n, _a, children) => <>{children}</>} />
     </>
   );
@@ -65,7 +65,7 @@ document both are inferred.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `xml` | `string \| null` | none | The stored XML of an `ezxmltext` field (`body { xml }`). Missing, `null` or empty renders nothing. With `exactOptionalPropertyTypes`, pass `value ?? null` rather than `undefined`. |
+| `xml` | `string \| null \| undefined` | none | The stored XML of an `ezxmltext` field (`body { xml }`). Missing, `undefined`, `null` or empty renders nothing, so `data?.node?.body?.xml` can be passed as it is. |
 | `document` | `RichTextDocument` | none | A tree of `parseRichText()`; wins over `xml`. Parse once, render many times. |
 | `headingOffset` | `number` | `0` | Added to every heading level; the result stays within 1 to 6. Use `1` when the page has its own `<h1>`. |
 | `resolveLink` | `(attributes: LinkAttributes) => string \| null \| undefined` | none | The address of a link: a string (checked by `safeHref`), `undefined` (use the link's own `href`), `null` (no link, text only). |
@@ -86,7 +86,7 @@ document both are inferred.
 | `sizes` | `string` | none | The `sizes` attribute; written only with a `srcset`. |
 | `className` | `string` | none | The `class` attribute. |
 | `loading` | `'lazy' \| 'eager'` | `'lazy'` | Use `eager` above the fold. |
-| `alt` | `string` | `''` | Used when the image's own `alt` is `null` or missing. An empty `alt` from the server wins. |
+| `alt` | `string` | `''` | Used when the image's own `alt` is missing, `null` or empty. |
 
 Always written: `decoding="async"`.
 

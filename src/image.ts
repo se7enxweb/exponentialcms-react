@@ -64,6 +64,11 @@ export interface ExpImageProps {
   alt?: string;
 }
 
+/** A width or height the attributes may carry: a positive integer. */
+function isPositiveInteger(value: number | null | undefined): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0;
+}
+
 /**
  * An `<img>` of one image alias, with its width and height, a `srcset` of other aliases by width, `loading="lazy"`
  * (unless you say `eager`) and `decoding="async"`. Renders nothing when the alias was not asked for or its address is
@@ -89,14 +94,18 @@ export function ExpImage(props: ExpImageProps): ReactNode {
   }
   const srcSet = (props.srcSetAliases ?? [])
     .map((alias) => variations.find((v) => v.alias === alias))
-    .filter((v): v is { alias: string; url: string; width: number; height: number | null } => Boolean(v?.url && v.width && safeImageUrl(v.url) !== null && !/[\s,]/.test(v.url.trim())))
-    .map((v) => `${v.url} ${v.width}w`)
+    .filter((v): v is { alias: string; url: string; width: number; height: number | null } =>
+      Boolean(v?.url && isPositiveInteger(v.width) && safeImageUrl(v.url) !== null && !/[\s,]/.test(v.url.trim())),
+    )
+    .map((v) => `${v.url.trim()} ${v.width}w`)
     .join(', ');
   return createElement('img', {
     src,
-    width: main.width ?? undefined,
-    height: main.height ?? undefined,
-    alt: props.image?.alt ?? props.alt ?? '',
+    // sizes go into HTML attributes: positive integers only, whatever the server sent
+    width: isPositiveInteger(main.width) ? main.width : undefined,
+    height: isPositiveInteger(main.height) ? main.height : undefined,
+    // an empty alt from the server counts as none: the alt prop, then '' (decorative)
+    alt: props.image?.alt || props.alt || '',
     srcSet: srcSet || undefined,
     sizes: srcSet ? props.sizes : undefined,
     className: props.className,

@@ -273,14 +273,14 @@ The props of `RichText`: the stored XML (`xml`) or a parsed tree (`document`, wh
 
 ```ts declaration
 interface RichTextProps extends RichTextComponents {
-    xml?: string | null;
+    xml?: string | null | undefined;
     document?: RichTextDocument;
 }
 ```
 
 | Member | Type | Default | Description |
 |---|---|---|---|
-| `xml?` | `string \| null` |  | The stored XML (the field xml of RichText), or a tree of parseRichText(). |
+| `xml?` | `string \| null \| undefined` |  | The stored XML (the field xml of RichText); `null`, `undefined` or `''` render nothing. |
 | `document?` | `RichTextDocument` |  |  |
 
 **Example**

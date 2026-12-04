@@ -30,9 +30,9 @@ the server, so a new alias costs time once.
 | Attribute | From |
 |---|---|
 | `src` | the `url` of `alias`, if it passes `safeImageUrl` |
-| `width`, `height` | that variation's `width`, `height` when present |
-| `alt` | `image.alt`, else the `alt` prop, else `''` |
-| `srcSet` | each of `srcSetAliases` with a safe URL without spaces or commas and a width: `url 600w` |
+| `width`, `height` | that variation's `width`, `height`, only when each is a positive integer |
+| `alt` | `image.alt` when it is not empty, else the `alt` prop, else `''` |
+| `srcSet` | each of `srcSetAliases` with a safe URL without spaces or commas and a positive integer width: `url 600w` |
 | `sizes` | the prop, only when there is a `srcSet` |
 | `className` | the prop |
 | `loading` | the prop, default `lazy` |
@@ -63,9 +63,8 @@ The largest image of the first screen (the LCP image) should load at once: `load
 `safeImageUrl` accepts `http:`, `https:` and site paths; it refuses `javascript:`, `data:`, `//other-host`, and
 schemes hidden by spaces or control characters. Use it for any image address you render yourself.
 
-## Known differences to the client's `imageAttributes`
+## The same rules as the client's `imageAttributes`
 
-`@exponentialcms/client` has `imageAttributes()`, a framework-neutral variant. As of this version, `ExpImage` differs
-in two details: it writes `width` and `height` as the server sent them (the client's helper writes only positive
-integers), and it treats an empty `alt` as set (the client's helper falls back on an empty `alt`). Neither is a
-safety issue; they may be aligned in a later version.
+`@exponentialcms/client` has `imageAttributes()`, a framework-neutral variant. `ExpImage` follows the same rules:
+`width` and `height` are written only when the server sent positive integers, a `srcset` entry needs a positive
+integer width, and an empty `alt` from the server counts as none, so the `alt` prop (then `''`) is used.

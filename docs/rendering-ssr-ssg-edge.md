@@ -19,7 +19,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ alias:
   const { alias } = await params;
   const { node } = await client.request(Page, { alias });
   if (!node) return <p>Not found</p>;
-  return <article><h1>{node.name}</h1><RichText xml={node.body?.xml ?? null} headingOffset={1} /></article>;
+  return <article><h1>{node.name}</h1><RichText xml={node.body?.xml} headingOffset={1} /></article>;
 }
 ```
 

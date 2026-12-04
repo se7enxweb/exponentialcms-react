@@ -129,7 +129,7 @@ export function ArticlePage({ alias }: { alias: string }) {
     <article>
       <h1>{node.name}</h1>
       <ExpImage image={node.image} alias="small" srcSetAliases={['small', 'large']} sizes="100vw" />
-      <RichText xml={node.body?.xml ?? null} headingOffset={1} resolveLink={(l) => (l.nodeId ? `/node/${l.nodeId}` : undefined)} />
+      <RichText xml={node.body?.xml} headingOffset={1} resolveLink={(l) => (l.nodeId ? `/node/${l.nodeId}` : undefined)} />
     </article>
   );
 }

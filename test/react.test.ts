@@ -123,3 +123,37 @@ test('review fixes: unsafe image addresses and alignments are left out', async (
   assert.doesNotMatch(renderToStaticMarkup(createElement(ExpImage, { image, alias: 'b', srcSetAliases: ['a', 'b', 'c'] })), /javascript/);
   assert.equal(renderToStaticMarkup(createElement(RichText, { xml: '<section><paragraph align="x&quot; y">t</paragraph></section>' })), '<p>t</p>');
 });
+
+test('RichText accepts undefined xml and renders nothing, like null', () => {
+  // the shape a query answer has when the field is missing: data?.node?.body?.xml
+  const answer = JSON.parse('{"node":null}') as { node: { body: { xml: string | null } | null } | null };
+  assert.equal(renderToStaticMarkup(createElement(RichText, { xml: answer.node?.body?.xml })), '');
+  assert.equal(renderToStaticMarkup(createElement(RichText, { xml: null })), '');
+});
+
+test('ExpImage writes width and height only as positive integers, and srcset widths likewise', () => {
+  const image = {
+    alt: 'Harbour',
+    variations: [
+      { alias: 'a', url: '/a.jpg', width: 0, height: -5 },
+      { alias: 'b', url: '/b.jpg', width: 300.5, height: Number.NaN },
+      { alias: 'c', url: '/c.jpg', width: 600, height: 400 },
+    ],
+  };
+  const a = renderToStaticMarkup(createElement(ExpImage, { image, alias: 'a' }));
+  assert.doesNotMatch(a, /width=|height=/);
+  const b = renderToStaticMarkup(createElement(ExpImage, { image, alias: 'b' }));
+  assert.doesNotMatch(b, /width=|height=/);
+  const c = renderToStaticMarkup(createElement(ExpImage, { image, alias: 'c', srcSetAliases: ['a', 'b', 'c'] }));
+  assert.match(c, /width="600"/);
+  assert.match(c, /height="400"/);
+  assert.match(c, /srcSet="\/c.jpg 600w"/);
+});
+
+test('ExpImage falls back to the alt prop when the server alt is empty or missing', () => {
+  const variations = [{ alias: 'a', url: '/a.jpg', width: 10, height: 10 }];
+  assert.match(renderToStaticMarkup(createElement(ExpImage, { image: { alt: '', variations }, alias: 'a', alt: 'Photo' })), /alt="Photo"/);
+  assert.match(renderToStaticMarkup(createElement(ExpImage, { image: { alt: null, variations }, alias: 'a', alt: 'Photo' })), /alt="Photo"/);
+  assert.match(renderToStaticMarkup(createElement(ExpImage, { image: { alt: 'Harbour', variations }, alias: 'a', alt: 'Photo' })), /alt="Harbour"/);
+  assert.match(renderToStaticMarkup(createElement(ExpImage, { image: { variations }, alias: 'a' })), /alt=""/);
+});

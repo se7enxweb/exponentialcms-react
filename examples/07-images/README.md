@@ -8,8 +8,9 @@ npm run build && npm run examples -- 07
 
 Ask for the aliases you render: `image { alt variations(aliases: ["small", "medium", "large"]) { alias url width height } }`.
 
-- An empty `alt` from the server (`''`) counts as "decorative" and wins over the `alt` prop; only a missing or `null`
-  alt falls back to the prop.
+- The `alt` prop is the fallback when the server's `alt` is missing, `null` or empty; without it the image is
+  decorative (`alt=""`).
+- `width` and `height` are written only as positive integers; a `srcset` entry needs a positive integer width.
 - `sizes` is written only with a `srcset`.
 - Unsafe addresses (`javascript:`, `data:`, `//host`) are never rendered: the main alias renders nothing, a srcset
   entry is left out.

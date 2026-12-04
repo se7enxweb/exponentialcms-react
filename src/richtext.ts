@@ -45,8 +45,8 @@ export interface RichTextComponents {
  * ```
  */
 export interface RichTextProps extends RichTextComponents {
-  /** The stored XML (the field xml of RichText), or a tree of parseRichText(). */
-  xml?: string | null;
+  /** The stored XML (the field xml of RichText); `null`, `undefined` or `''` render nothing. */
+  xml?: string | null | undefined;
   document?: RichTextDocument;
 }
 

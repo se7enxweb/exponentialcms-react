@@ -12,7 +12,7 @@ import { ExponentialProvider, RichText, useQuery } from '@exponentialcms/react';
 const client = createClient({ url: 'https://www.example.com', siteaccess: 'site' });
 function About() {
   const { data } = useQuery<{ node: { body?: { xml: string } } | null }>('{ node(urlAlias: "about") { ... on ng_article { body { xml } } } }');
-  return <RichText xml={data?.node?.body?.xml ?? null} />;
+  return <RichText xml={data?.node?.body?.xml} />;
 }
 export const App = () => <ExponentialProvider client={client}><About /></ExponentialProvider>;
 ```

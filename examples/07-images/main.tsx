@@ -31,9 +31,14 @@ assert.doesNotMatch(renderToStaticMarkup(<ExpImage image={image} alias="small" s
 assert.equal(renderToStaticMarkup(<ExpImage image={image} alias="huge" />), '');
 assert.equal(renderToStaticMarkup(<ExpImage image={image} alias="evil" />), '');
 assert.equal(renderToStaticMarkup(<ExpImage image={null} alias="small" />), '');
-// alt: the image's own wins; the prop is the fallback when the image has none (null or missing)
+// alt: the image's own wins; the prop is the fallback when the image has none (missing, null or empty)
 assert.match(renderToStaticMarkup(<ExpImage image={{ variations: image.variations ?? [] }} alias="small" alt="Photo" />), /alt="Photo"/);
-assert.match(renderToStaticMarkup(<ExpImage image={{ alt: '', variations: image.variations ?? [] }} alias="small" alt="Photo" />), /alt=""/);
+assert.match(renderToStaticMarkup(<ExpImage image={{ alt: '', variations: image.variations ?? [] }} alias="small" alt="Photo" />), /alt="Photo"/);
+assert.match(renderToStaticMarkup(<ExpImage image={{ alt: '', variations: image.variations ?? [] }} alias="small" />), /alt=""/);
+
+// sizes the server sent that are not positive integers are left out
+const odd = renderToStaticMarkup(<ExpImage image={{ variations: [{ alias: 'x', url: '/x.jpg', width: 0, height: 12.5 }] }} alias="x" />);
+assert.doesNotMatch(odd, /width=|height=/);
 
 assert.equal(safeImageUrl(' JaVaScRiPt:alert(1)'), null);
 assert.equal(safeImageUrl('//evil.example/a.jpg'), null);
