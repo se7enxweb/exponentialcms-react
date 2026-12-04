@@ -77,6 +77,31 @@ test('useQuery loads and follows its variables', async () => {
   assert.equal(seen[seen.length - 1], 'n2 ez-all,c1');
 });
 
+test('useQuery devtoolsLabel goes to the request as meta.component, never to the server; no label, no meta', async () => {
+  const bodies: string[] = [];
+  const fetch: FetchLike = async (url, init) => {
+    bodies.push(`${url} ${JSON.stringify(init.headers)} ${String(init.body)}`);
+    return new Response(JSON.stringify({ data: { a: 1 } }));
+  };
+  const client = createClient({ url: 'https://example.com', fetch });
+  const metas: unknown[] = [];
+  const execute = client.execute.bind(client);
+  client.execute = ((document, variables, options) => {
+    metas.push((options as { meta?: unknown } | undefined)?.meta);
+    return execute(document, variables, options);
+  }) as typeof client.execute;
+  function Labeled(props: { label?: string }): ReactNode {
+    useQuery('{ a }', undefined, props.label === undefined ? {} : { devtoolsLabel: props.label });
+    return null;
+  }
+  const root = await createTestRoot();
+  await act(async () => root.render(createElement(ExponentialProvider, { client }, createElement(Labeled, { label: 'ArticleList' }))));
+  await act(async () => root.render(createElement(ExponentialProvider, { client }, createElement(Labeled, {}))));
+  await act(async () => root.unmount());
+  assert.deepEqual(metas, [{ component: 'ArticleList' }, undefined], 'a changed label runs the query again');
+  assert.equal(bodies.some((b) => b.includes('ArticleList')), false);
+});
+
 /** A root of react-dom on the DOM of happy-dom (effects run only with a client root). */
 async function createTestRoot(): Promise<{ render(node: ReactNode): void; unmount(): void }> {
   const { GlobalRegistrator } = await import('@happy-dom/global-registrator');

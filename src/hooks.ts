@@ -15,6 +15,11 @@ export interface QueryState<TData> {
 export interface QueryOptions {
   /** Do not run the query (yet). */
   skip?: boolean;
+  /**
+   * The component the devtools show this query under: sent as `meta: { component }` of the request, which only
+   * middleware sees (never the server). Default: none. `useQuery(Article, { alias }, { devtoolsLabel: 'Title' })`
+   */
+  devtoolsLabel?: string;
 }
 
 /**
@@ -40,7 +45,8 @@ export function useQuery<TData = unknown, TVariables extends Record<string, unkn
     setState((s) => ({ ...s, loading: true, error: undefined }));
     // the variables come from their key: the effect runs when they change, not when an equal object is passed
     const current = key === 'null' ? undefined : (JSON.parse(key) as TVariables);
-    client.execute<TData, TVariables>(document, current, { signal: controller.signal }).then(
+    const label = options.devtoolsLabel;
+    client.execute<TData, TVariables>(document, current, { signal: controller.signal, ...(label ? { meta: { component: label } } : {}) }).then(
       (result) => {
         if (!controller.signal.aborted) {
           setState({ data: result.data, result, error: undefined, loading: false });
@@ -53,7 +59,7 @@ export function useQuery<TData = unknown, TVariables extends Record<string, unkn
       },
     );
     return () => controller.abort();
-  }, [client, document, key, options.skip, run]);
+  }, [client, document, key, options.skip, options.devtoolsLabel, run]);
   const refetch = useCallback(() => setRun((n) => n + 1), []);
   return { ...state, refetch };
 }
