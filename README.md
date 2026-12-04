@@ -1,6 +1,6 @@
 # @exponentialcms/react
 
-[![CI](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/live.yml) [![License: GPL-2.0-or-later OR LGPL-2.1-or-later OR MIT](https://img.shields.io/badge/license-GPL--2.0--or--later%20OR%20LGPL--2.1--or--later%20OR%20MIT-blue)](LICENSE)
+[![CI](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/live.yml) [![License: GPL-2.0-or-later OR LGPL-2.1-or-later OR MIT](https://img.shields.io/badge/license-GPL--2.0--or--later%20OR%20LGPL--2.1--or--later%20OR%20MIT-blue)](LICENSE) ![npm: not published yet](https://img.shields.io/badge/npm-not%20published%20yet-lightgrey)
 
 React bindings for [Exponential](https://github.com/se7enxweb/exponential): a provider for the client, a query hook,
 a rich text renderer that builds React elements (no HTML strings), and an image component for image aliases.
