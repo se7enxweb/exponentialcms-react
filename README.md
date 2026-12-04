@@ -3,7 +3,7 @@
 React bindings for [Exponential](https://github.com/se7enxweb/exponential): a provider for the client, a query hook,
 a rich text renderer that builds React elements (no HTML strings), and an image component for image aliases.
 
-> Status: 0.1.0, not published yet. Peers: `react` 18 or later, `@exponentialcms/client`, `@exponentialcms/richtext`.
+> Status: 1.0.0, not published yet. Peers: `react` 18 or later, `@exponentialcms/client`, `@exponentialcms/richtext`.
 
 ```tsx
 import { createClient } from '@exponentialcms/client';
