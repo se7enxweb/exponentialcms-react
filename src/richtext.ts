@@ -1,6 +1,23 @@
 import { createElement, Fragment, type ReactNode } from 'react';
 import { parseRichText, safeHref, type Block, type EmbedAttributes, type Inline, type LinkAttributes, type RichTextDocument } from '@exponentialcms/richtext';
 
+/**
+ * How `RichText` renders what belongs to your site: link addresses, your router's link component, embedded objects,
+ * custom tags, and the heading offset.
+ *
+ * @example
+ * ```tsx
+ * import type { RichTextComponents } from '@exponentialcms/react';
+ *
+ * export const components: RichTextComponents = {
+ *   resolveLink: (l) => (l.nodeId ? `/node/${l.nodeId}` : undefined),
+ *   link: ({ href, children }) => <RouterLink href={href}>{children}</RouterLink>,
+ *   embed: (e) => <EmbeddedObject id={e.objectId} />,
+ *   custom: (name, _attributes, children, inline) => (inline ? <mark data-tag={name}>{children}</mark> : <aside data-tag={name}>{children}</aside>),
+ *   headingOffset: 1,
+ * };
+ * ```
+ */
 export interface RichTextComponents {
   /** The address of a link into the site (url_id, node_id, object_id); undefined: its href; null: no link. */
   resolveLink?: (attributes: LinkAttributes) => string | null | undefined;
@@ -14,6 +31,19 @@ export interface RichTextComponents {
   headingOffset?: number;
 }
 
+/**
+ * The props of `RichText`: the stored XML (`xml`) or a parsed tree (`document`, which wins), and every option of
+ * {@link RichTextComponents}.
+ *
+ * @example
+ * ```tsx
+ * import { parseRichText } from '@exponentialcms/richtext';
+ * import { RichText, type RichTextProps } from '@exponentialcms/react';
+ *
+ * const props: RichTextProps = { document: parseRichText('<section><paragraph>Hi</paragraph></section>'), headingOffset: 1 };
+ * export const Body = () => <RichText {...props} />;
+ * ```
+ */
 export interface RichTextProps extends RichTextComponents {
   /** The stored XML (the field xml of RichText), or a tree of parseRichText(). */
   xml?: string | null;
@@ -96,7 +126,30 @@ function blocks(nodes: Block[], c: RichTextComponents): ReactNode[] {
   });
 }
 
-/** Renders a rich text as React elements: no HTML string is ever inserted. */
+/**
+ * Renders a rich text (`ezxmltext`) as React elements: no HTML string is ever inserted, so editors' markup cannot
+ * inject script. Link addresses pass `safeHref` (`javascript:` and the like become plain text), `target="_blank"`
+ * links get `rel="noopener noreferrer"`, embeds and custom tags render through your components. Ask the query for
+ * the field's `xml`.
+ *
+ * @param props - See {@link RichTextProps}.
+ *
+ * @example
+ * ```tsx
+ * import { RichText } from '@exponentialcms/react';
+ *
+ * export function Body({ xml }: { xml: string | null }) {
+ *   return (
+ *     <RichText
+ *       xml={xml}
+ *       headingOffset={1}
+ *       resolveLink={(l) => (l.nodeId ? `/node/${l.nodeId}` : undefined)}
+ *       embed={(e) => <EmbeddedObject id={e.objectId} />}
+ *     />
+ *   );
+ * }
+ * ```
+ */
 export function RichText(props: RichTextProps): ReactNode {
   const document = props.document ?? parseRichText(props.xml);
   return createElement(Fragment, null, ...blocks(document.children, props));

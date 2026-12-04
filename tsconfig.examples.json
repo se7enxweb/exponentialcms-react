@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "jsx": "react-jsx",
+    "outDir": "build-examples",
+    "rootDir": "examples",
+    "types": ["node", "react"],
+    "declaration": false,
+    "sourceMap": false
+  },
+  "include": ["examples"]
+}

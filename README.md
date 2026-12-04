@@ -43,6 +43,56 @@ export default () => <ExponentialProvider client={client}><Article alias="about"
   link), `embed` and `custom` render what belongs to your site; unsafe addresses are dropped.
 - `<ExpImage image alias srcSetAliases sizes>` renders one alias with width and height, and a srcset of others.
 
+
+## Features
+
+- **`ExponentialProvider`** and **`useExponentialClient`**: one client for the tree, nested providers for another
+  siteaccess or a visitor's token.
+- **`useQuery`**: runs a query in the browser, follows its variables (compared by JSON), aborts stale requests, keeps
+  the last data while reloading, exposes the whole result (cache tags, schema hash, request id), `skip` and
+  `refetch`; errors in state, never thrown.
+- **`RichText`**: `ezxmltext` to React elements, with your link, embed and custom-tag components, heading offsets,
+  unsafe addresses dropped, no HTML strings.
+- **`ExpImage`**: an image alias with width, height, a `srcset` of other aliases, `sizes`, lazy loading; unsafe
+  addresses never rendered.
+- Server components and server rendering: `RichText` and `ExpImage` have no hooks and render anywhere.
+
+## Compatibility
+
+| | Supported | Tested in CI |
+|---|---|---|
+| React | 18 and later (peer) | 19 |
+| Node.js (SSR, tests) | 20, 22, 24 | yes |
+| Browsers | current | no (standard APIs) |
+| Next.js App Router, React Router, Remix, Vite | yes | no (see the framework packages) |
+| Exponential | 6.0 and later, GraphQL API on | through the client's contract tests |
+
+## Documentation
+
+Start at **[docs/README.md](docs/README.md)** (reading paths for beginners, framework developers, operations and
+maintainers).
+
+| | |
+|---|---|
+| [Getting started](docs/getting-started.md) | the first hour |
+| [Installation](docs/installation.md) | peers and versions |
+| [Configuration](docs/configuration.md) | every prop and option |
+| [API reference](docs/api-reference.md) | every export |
+| [useQuery in depth](docs/hooks.md), [Rich text](docs/richtext.md), [Images](docs/images.md) | deep dives |
+| [SSR, SSG, RSC and the edge](docs/rendering-ssr-ssg-edge.md) | where to fetch |
+| [Authentication](docs/authentication.md), [Errors](docs/errors-and-retries.md), [Caching](docs/caching.md), [Languages](docs/i18n.md) | guides |
+| [Testing](docs/testing.md), [Security](docs/security.md), [Performance](docs/performance.md) | guides |
+| [Troubleshooting](docs/troubleshooting.md), [FAQ](docs/faq.md), [Glossary](docs/glossary.md) | help |
+| [Exponential background](docs/exponential-background.md), [Upgrading](docs/upgrading.md), [Maintainers](docs/maintainers.md) | reference |
+| [Examples](examples/README.md) | 9 runnable programs |
+
+## Development
+
+```bash
+npm ci
+npm run lint && npm run typecheck && npm test && npm run build && npm run docs:check && npm run examples
+```
+
 ## License
 
 GNU General Public License v2.0 or (at your option) any later version. Copyright (C) Exponential Foundation and 7x.

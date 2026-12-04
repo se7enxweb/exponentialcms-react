@@ -1,6 +1,19 @@
 import { createElement, type ReactNode } from 'react';
 
-/** An image address that is safe in src: http(s) or a path on the site; anything else (javascript:, data:) is not. */
+/**
+ * An image address that is safe in `src`: `http:`, `https:` or a path on the site. `javascript:`, `data:`,
+ * `//other-host` and schemes hidden by control characters give `null`.
+ *
+ * @param url - The address the server sent.
+ *
+ * @example
+ * ```ts
+ * import { safeImageUrl } from '@exponentialcms/react';
+ *
+ * safeImageUrl('/var/site/storage/images/a.jpg'); // '/var/site/storage/images/a.jpg'
+ * safeImageUrl('javascript:alert(1)');            // null
+ * ```
+ */
 export function safeImageUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   const trimmed = url.trim();
@@ -11,12 +24,33 @@ export function safeImageUrl(url: string | null | undefined): string | null {
   return trimmed;
 }
 
-/** The fields of an Image (GraphQL) the component reads: ask for variations(aliases: [...]) and alt. */
+/**
+ * The fields of an `Image` (GraphQL) that `ExpImage` reads. Ask for them in the query:
+ * `image { alt variations(aliases: ["small", "large"]) { alias url width height } }`.
+ *
+ * @example
+ * ```ts
+ * import type { ImageValue } from '@exponentialcms/react';
+ *
+ * const image: ImageValue = { alt: 'Harbour', variations: [{ alias: 'small', url: '/s.jpg', width: 300, height: 200 }] };
+ * ```
+ */
 export interface ImageValue {
   alt?: string | null;
   variations?: { alias: string; url: string | null; width: number | null; height: number | null }[];
 }
 
+/**
+ * The props of `ExpImage`.
+ *
+ * @example
+ * ```tsx
+ * import { ExpImage, type ExpImageProps } from '@exponentialcms/react';
+ *
+ * const props: ExpImageProps = { image: null, alias: 'medium', srcSetAliases: ['small', 'medium', 'large'], sizes: '50vw', loading: 'eager', className: 'hero', alt: 'Photo' };
+ * export const Hero = () => <ExpImage {...props} />;
+ * ```
+ */
 export interface ExpImageProps {
   image: ImageValue | null | undefined;
   /** The alias to show (one of the variations asked for). */
@@ -30,7 +64,22 @@ export interface ExpImageProps {
   alt?: string;
 }
 
-/** An <img> of an image alias, with width and height, and a srcset of other aliases. */
+/**
+ * An `<img>` of one image alias, with its width and height, a `srcset` of other aliases by width, `loading="lazy"`
+ * (unless you say `eager`) and `decoding="async"`. Renders nothing when the alias was not asked for or its address is
+ * not safe.
+ *
+ * @param props - See {@link ExpImageProps}.
+ *
+ * @example
+ * ```tsx
+ * import { ExpImage, type ImageValue } from '@exponentialcms/react';
+ *
+ * export function Teaser({ image }: { image: ImageValue | null }) {
+ *   return <ExpImage image={image} alias="medium" srcSetAliases={['small', 'medium', 'large']} sizes="(min-width: 800px) 50vw, 100vw" />;
+ * }
+ * ```
+ */
 export function ExpImage(props: ExpImageProps): ReactNode {
   const variations = props.image?.variations ?? [];
   const main = variations.find((v) => v.alias === props.alias);
