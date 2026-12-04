@@ -33,7 +33,24 @@
         "default": "./dist/cjs/index.js"
       }
     },
+    "./server": {
+      "import": {
+        "types": "./dist/esm/server.d.ts",
+        "default": "./dist/esm/server.js"
+      },
+      "require": {
+        "types": "./dist/cjs/server.d.ts",
+        "default": "./dist/cjs/server.js"
+      }
+    },
     "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "server": [
+        "dist/esm/server.d.ts"
+      ]
+    }
   },
   "files": [
     "dist",
@@ -58,7 +75,8 @@
     "prepack": "npm run build",
     "docs:api": "node scripts/api-docs.mjs",
     "docs:check": "node scripts/api-docs.mjs --check && node scripts/clean.mjs build-docs && node scripts/check-doc-blocks.mjs",
-    "examples": "node scripts/clean.mjs build-examples && tsc -p tsconfig.examples.json && node scripts/run-examples.mjs"
+    "examples": "node scripts/clean.mjs build-examples && tsc -p tsconfig.examples.json && node scripts/run-examples.mjs",
+    "check:cjs": "node scripts/check-cjs.mjs && node scripts/check-rsc.mjs"
   },
   "peerDependencies": {
     "@exponentialcms/client": "^1.0.0",

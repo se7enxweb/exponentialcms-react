@@ -157,3 +157,12 @@ test('ExpImage falls back to the alt prop when the server alt is empty or missin
   assert.match(renderToStaticMarkup(createElement(ExpImage, { image: { alt: 'Harbour', variations }, alias: 'a', alt: 'Photo' })), /alt="Harbour"/);
   assert.match(renderToStaticMarkup(createElement(ExpImage, { image: { variations }, alias: 'a' })), /alt=""/);
 });
+
+test('the server entry renders without a provider', async () => {
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { createElement } = await import('react');
+  const server = await import('../src/server.js');
+  const html = renderToStaticMarkup(createElement(server.RichText, { xml: '<section><paragraph>Hi <strong>there</strong></paragraph></section>' }));
+  assert.match(html, /<strong>there<\/strong>/);
+  assert.equal(server.safeImageUrl('javascript:alert(1)'), null);
+});

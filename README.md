@@ -135,6 +135,30 @@ npm ci
 npm run lint && npm run typecheck && npm test && npm run build && npm run docs:check && npm run examples
 ```
 
+## React Server Components
+
+`@exponentialcms/react/server` holds the parts that are safe in a server component (Next.js App Router, React
+Router 7 RSC): `RichText`, `ExpImage` and `safeImageUrl`. Nothing there creates a context or uses a hook. The main
+entry's provider and `useQuery` live in modules marked `'use client'`, so a server component that imports the main
+entry gets client references instead of a crash.
+
+```tsx
+// app/[[...path]]/page.tsx: a server component
+import { ExpImage, RichText } from '@exponentialcms/react/server';
+
+export default function Article({ body, image }: { body: string; image: Parameters<typeof ExpImage>[0]['image'] }) {
+  return (
+    <article>
+      <RichText xml={body} />
+      <ExpImage image={image} alias="medium" />
+    </article>
+  );
+}
+```
+
+CI loads the built server entry under the `react-server` condition (where React has no `createContext`) and checks
+the `'use client'` directives of both builds (`npm run check:cjs`).
+
 ## License
 
 Available under the GNU General Public License v2.0 or later, the GNU Lesser General Public License v2.1

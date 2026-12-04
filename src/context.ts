@@ -1,3 +1,5 @@
+'use client';
+
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 import type { ExponentialClient } from '@exponentialcms/client';
 

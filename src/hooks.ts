@@ -1,3 +1,5 @@
+'use client';
+
 import { useCallback, useEffect, useState } from 'react';
 import type { ClientResult, ExponentialError, TypedDocument } from '@exponentialcms/client';
 import { useExponentialClient } from './context.js';
