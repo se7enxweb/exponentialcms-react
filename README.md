@@ -1,5 +1,7 @@
 # @exponentialcms/react
 
+[![CI](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/live.yml)
+
 React bindings for [Exponential](https://github.com/se7enxweb/exponential): a provider for the client, a query hook,
 a rich text renderer that builds React elements (no HTML strings), and an image component for image aliases.
 
