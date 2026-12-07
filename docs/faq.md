@@ -33,4 +33,4 @@ to avoid `dangerouslySetInnerHTML`.
 **Do I need `@exponentialcms/richtext` if I do not render rich text?** It is a peer dependency and must be installed;
 bundlers drop it when you do not import `RichText`.
 
-**Is it free?** GNU GPL v2.0 or later, GNU LGPL v2.1 or later, or MIT, at your choice (see [LICENSE](../LICENSE)).
+**Is it free?** MIT, GNU LGPL v2.1 or later, or GNU GPL v2.0 or later, at your choice (see [LICENSING.md](../LICENSING.md)).
