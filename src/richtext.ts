@@ -98,13 +98,21 @@ function inline(nodes: Inline[], c: RichTextComponents): ReactNode[] {
   });
 }
 
+/** The level of a heading after the offset, from 1 to 6. An offset that is not a finite number counts as 0 and a
+ * fraction is cut to its whole part, so no prop can make an `<hNaN>` element. */
+function headingLevel(level: number, offset: number | undefined): number {
+  const shift = typeof offset === 'number' && Number.isFinite(offset) ? Math.trunc(offset) : 0;
+  const base = Number.isFinite(level) ? Math.trunc(level) : 1;
+  return Math.min(6, Math.max(1, base + shift));
+}
+
 function blocks(nodes: Block[], c: RichTextComponents): ReactNode[] {
   return nodes.map((node, i): ReactNode => {
     switch (node.type) {
       case 'paragraph':
         return createElement('p', { key: i, className: node.align && /^(left|right|center|justify)$/.test(node.align) ? `text-${node.align}` : undefined }, ...inline(node.children, c));
       case 'heading': {
-        const level = Math.min(6, Math.max(1, node.level + (c.headingOffset ?? 0)));
+        const level = headingLevel(node.level, c.headingOffset);
         return createElement(`h${level}`, { key: i, id: node.anchor }, ...inline(node.children, c));
       }
       case 'list':

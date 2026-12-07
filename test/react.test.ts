@@ -186,3 +186,10 @@ test('RichText takes link addresses from the links of the GraphQL answer when no
   );
   assert.equal(renderToStaticMarkup(createElement(RichText, { xml: body })), '<p>site team secret bad</p>', 'no links, no resolver: text only');
 });
+
+test('RichText: a headingOffset that is not a whole finite number never makes an invalid heading', () => {
+  for (const [headingOffset, tag] of [[Number.NaN, 'h1'], [Number.POSITIVE_INFINITY, 'h1'], [1.7, 'h2'], [9, 'h6'], [-9, 'h1']] as const) {
+    const html = renderToStaticMarkup(createElement(RichText, { xml: '<section><section><header>T</header></section></section>', headingOffset }));
+    assert.equal(html, `<${tag}>T</${tag}>`, String(headingOffset));
+  }
+});
