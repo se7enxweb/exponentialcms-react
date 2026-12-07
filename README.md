@@ -1,13 +1,65 @@
 # @exponentialcms/react
 
-[![CI](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/live.yml) [![License: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later](https://img.shields.io/badge/license-MIT%20OR%20LGPL--2.1--or--later%20OR%20GPL--2.0--or--later-blue)](LICENSING.md) ![npm: not published yet](https://img.shields.io/badge/npm-not%20published%20yet-lightgrey)
+[![CI](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-react/actions/workflows/live.yml) [![License: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later](https://img.shields.io/badge/license-MIT%20OR%20LGPL--2.1--or--later%20OR%20GPL--2.0--or--later-blue)](LICENSING.md)
 
-React bindings for [Exponential](https://github.com/se7enxweb/exponential): a provider for the client, a query hook,
-a rich text renderer that builds React elements (no HTML strings), and an image component for image aliases.
+React bindings for [Exponential](https://github.com/se7enxweb/exponential), for React developers who build a site or
+an app on its GraphQL API: a provider for the client, a query hook, a rich text renderer that builds React elements
+(no HTML strings), and an image component for image aliases. The renderers work in server components too.
 
-> Status: 1.0.0, not published yet. Peers: `react` 18 or later, `@exponentialcms/client`, `@exponentialcms/richtext`.
+## Install
 
-## 5-minute Hello World
+```bash
+npm i @exponentialcms/react @exponentialcms/client @exponentialcms/richtext react
+```
+
+> Not on npm yet: until the first release, install from GitHub instead:
+> `npm i github:se7enxweb/exponentialcms-react github:se7enxweb/exponentialcms-client github:se7enxweb/exponentialcms-richtext`.
+
+Peer dependencies: `react` 18 or later (CI tests React 19), `@exponentialcms/client` ^1.0.0 and
+`@exponentialcms/richtext` ^1.0.0. Exponential 6.0 or later with the GraphQL API switched on; the field `links` of
+rich text needs Exponential 6.0.15 or later (main). More: [docs/installation.md](docs/installation.md).
+
+## Quick start
+
+```tsx
+import { createClient } from '@exponentialcms/client';
+import { ExponentialProvider, useQuery, RichText, ExpImage } from '@exponentialcms/react';
+
+const client = createClient({ url: 'https://www.example.com', siteaccess: 'site' });
+
+function Article({ alias }: { alias: string }) {
+  const { data, loading, error } = useQuery<{ node: Article | null }>(
+    `query ($alias: String) { node(urlAlias: $alias) { name ... on ng_article {
+        image { alt variations(aliases: ["small", "large"]) { alias url width height } }
+        body { xml } } } }`,
+    { alias },
+  );
+  if (loading) return <p>Loading</p>;
+  if (error || !data?.node) return <p>Not found</p>;
+  return (
+    <article>
+      <h1>{data.node.name}</h1>
+      <ExpImage image={data.node.image} alias="small" srcSetAliases={['small', 'large']} sizes="100vw" />
+      <RichText xml={data.node.body.xml} headingOffset={1}
+                resolveLink={(l) => (l.nodeId ? `/node/${l.nodeId}` : undefined)}
+                embed={(e) => <EmbeddedObject id={e.objectId} />} />
+    </article>
+  );
+}
+
+export default () => <ExponentialProvider client={client}><Article alias="about" /></ExponentialProvider>;
+```
+
+- `useQuery(document, variables, { skip })` runs in the browser: `data`, `result` (cache tags, schema hash, request
+  id), `error`, `loading`, `refetch()`. A change of the variables aborts the old request. On the server (React
+  Server Components, Next.js), call the client directly instead.
+- `<RichText xml | document>` renders the stored rich text with React elements; `links` (the field `links` of
+  `RichText`: the addresses the server resolved for links into the site), `resolveLink`, `link` (your router's link),
+  `embed` and `custom` render what belongs to your site; unsafe addresses are dropped.
+- `<ExpImage image alias srcSetAliases sizes>` renders one alias with width and height, and a srcset of others.
+
+
+### 5-minute Hello World
 
 Exponential 6 with Velocity in a container, a React or Vue app on Vite, a typed query on the page:
 
@@ -49,43 +101,6 @@ export default function App() {
 }
 ```
 
-```tsx
-import { createClient } from '@exponentialcms/client';
-import { ExponentialProvider, useQuery, RichText, ExpImage } from '@exponentialcms/react';
-
-const client = createClient({ url: 'https://www.example.com', siteaccess: 'site' });
-
-function Article({ alias }: { alias: string }) {
-  const { data, loading, error } = useQuery<{ node: Article | null }>(
-    `query ($alias: String) { node(urlAlias: $alias) { name ... on ng_article {
-        image { alt variations(aliases: ["small", "large"]) { alias url width height } }
-        body { xml } } } }`,
-    { alias },
-  );
-  if (loading) return <p>Loading</p>;
-  if (error || !data?.node) return <p>Not found</p>;
-  return (
-    <article>
-      <h1>{data.node.name}</h1>
-      <ExpImage image={data.node.image} alias="small" srcSetAliases={['small', 'large']} sizes="100vw" />
-      <RichText xml={data.node.body.xml} headingOffset={1}
-                resolveLink={(l) => (l.nodeId ? `/node/${l.nodeId}` : undefined)}
-                embed={(e) => <EmbeddedObject id={e.objectId} />} />
-    </article>
-  );
-}
-
-export default () => <ExponentialProvider client={client}><Article alias="about" /></ExponentialProvider>;
-```
-
-- `useQuery(document, variables, { skip })` runs in the browser: `data`, `result` (cache tags, schema hash, request
-  id), `error`, `loading`, `refetch()`. A change of the variables aborts the old request. On the server (React
-  Server Components, Next.js), call the client directly instead.
-- `<RichText xml | document>` renders the stored rich text with React elements; `links` (the field `links` of
-  `RichText`: the addresses the server resolved for links into the site), `resolveLink`, `link` (your router's link),
-  `embed` and `custom` render what belongs to your site; unsafe addresses are dropped.
-- `<ExpImage image alias srcSetAliases sizes>` renders one alias with width and height, and a srcset of others.
-
 
 ## Features
 
@@ -100,41 +115,17 @@ export default () => <ExponentialProvider client={client}><Article alias="about"
   addresses never rendered.
 - Server components and server rendering: `RichText` and `ExpImage` have no hooks and render anywhere.
 
-## Compatibility
+## API reference
 
-| | Supported | Tested in CI |
+Every export with its signature and an example: [docs/api-reference.md](docs/api-reference.md) (generated from the
+TSDoc of the source by `npm run docs:api`).
+
+| Export | Entry | What it is |
 |---|---|---|
-| React | 18 and later (peer) | 19 |
-| Node.js (SSR, tests) | 20, 22, 24 | yes |
-| Browsers | current | no (standard APIs) |
-| Next.js App Router, React Router, Remix, Vite | yes | no (see the framework packages) |
-| Exponential | 6.0 and later, GraphQL API on | through the client's contract tests |
-
-## Documentation
-
-Start at **[docs/README.md](docs/README.md)** (reading paths for beginners, framework developers, operations and
-maintainers).
-
-| | |
-|---|---|
-| [Getting started](docs/getting-started.md) | the first hour |
-| [Installation](docs/installation.md) | peers and versions |
-| [Configuration](docs/configuration.md) | every prop and option |
-| [API reference](docs/api-reference.md) | every export |
-| [useQuery in depth](docs/hooks.md), [Rich text](docs/richtext.md), [Images](docs/images.md) | deep dives |
-| [SSR, SSG, RSC and the edge](docs/rendering-ssr-ssg-edge.md) | where to fetch |
-| [Authentication](docs/authentication.md), [Errors](docs/errors-and-retries.md), [Caching](docs/caching.md), [Languages](docs/i18n.md) | guides |
-| [Testing](docs/testing.md), [Security](docs/security.md), [Performance](docs/performance.md) | guides |
-| [Troubleshooting](docs/troubleshooting.md), [FAQ](docs/faq.md), [Glossary](docs/glossary.md) | help |
-| [Exponential background](docs/exponential-background.md), [Upgrading](docs/upgrading.md), [Maintainers](docs/maintainers.md) | reference |
-| [Examples](examples/README.md) | 9 runnable programs |
-
-## Development
-
-```bash
-npm ci
-npm run lint && npm run typecheck && npm test && npm run build && npm run docs:check && npm run examples
-```
+| `ExponentialProvider`, `useExponentialClient` | `.` | one client for the tree |
+| `useQuery`, `QueryOptions`, `QueryState` | `.` | runs a query in the browser |
+| `RichText`, `RichTextProps`, `RichTextComponents` | `.` and `./server` | rich text (`ezxmltext`) as React elements |
+| `ExpImage`, `ExpImageProps`, `ImageValue`, `safeImageUrl` | `.` and `./server` | an `<img>` of an image alias |
 
 ## React Server Components
 
@@ -159,6 +150,106 @@ export default function Article({ body, image }: { body: string; image: Paramete
 
 CI loads the built server entry under the `react-server` condition (where React has no `createContext`) and checks
 the `'use client'` directives of both builds (`npm run check:cjs`).
+
+## Configuration
+
+The props in short; every prop with its full description: [docs/configuration.md](docs/configuration.md). The
+client's own options (`url`, `siteaccess`, `auth`, retries, timeouts) belong to `createClient` of
+`@exponentialcms/client`.
+
+| Component / hook | Option | Type | Default |
+|---|---|---|---|
+| `ExponentialProvider` | `client` | `ExponentialClient` | (required) |
+| `useQuery` | `options.skip` | `boolean` | `false` |
+| `useQuery` | `options.devtoolsLabel` | `string` | none |
+| `RichText` | `xml` / `document` | `string \| null \| undefined` / `RichTextDocument` | none (renders nothing) |
+| `RichText` | `headingOffset` | `number` | `0` |
+| `RichText` | `resolveLink` | `(attributes) => string \| null \| undefined` | none |
+| `RichText` | `links` | `readonly RichTextLink[] \| null` | none |
+| `RichText` | `link`, `embed`, `custom` | component functions | `<a>`, nothing, `data-custom` wrapper |
+| `ExpImage` | `image`, `alias` | `ImageValue \| null \| undefined`, `string` | (required) |
+| `ExpImage` | `srcSetAliases` | `string[]` | `[]` |
+| `ExpImage` | `sizes`, `className` | `string` | none |
+| `ExpImage` | `loading` | `'lazy' \| 'eager'` | `'lazy'` |
+| `ExpImage` | `alt` | `string` | `''` (used when the image has none) |
+
+## Errors
+
+The package defines no error classes of its own. Errors of the request are the client's (`ExponentialError` and its
+subclasses) and land in `useQuery().error`; they are never thrown. More: [docs/errors-and-retries.md](docs/errors-and-retries.md).
+
+| Error | When | Where |
+|---|---|---|
+| `ExponentialGraphQLError`, `ExponentialHttpError`, `ExponentialRateLimitError`, `ExponentialNetworkError`, `ExponentialTimeoutError`, `ExponentialShieldChallengeError` | the request failed | `useQuery().error` |
+| `ExponentialAbortError` | your own abort (unmount, new variables) | nowhere: aborted requests never update state |
+| `Error('useExponentialClient needs an <ExponentialProvider ...')` | a hook outside a provider | thrown during render |
+| `XmlParseError` (of `@exponentialcms/richtext`) | `RichText` got XML that does not parse | thrown during render: use an error boundary |
+
+## Runtime compatibility
+
+| Runtime | Supported | Tested in CI |
+|---|---|---|
+| Node.js 20, 22, 24 (server rendering, tests) | yes | yes |
+| React 19 | yes | yes (unit tests render with `react-dom/server` and happy-dom) |
+| React 18 | yes (peer `>=18`) | not tested in CI: the package uses only `createElement`, context and hooks that React 18 has |
+| React Server Components (`./server` entry) | yes | yes (the built entry is loaded under the `react-server` condition) |
+| Browsers | current | not tested in CI: standard React DOM output, no browser-specific API |
+| Bun, Deno, Cloudflare Workers | expected | not tested in CI: plain ES modules over React and the client |
+| Next.js, React Router, Remix, Vite | yes | not tested in CI here (see the framework packages) |
+| Exponential | 6.0 or later, GraphQL API on | through the client's contract tests |
+
+## Security
+
+- **API keys and tokens**: this package never reads environment variables and holds no credential; the client you
+  pass does. Never build a browser client with a personal API key: a key in the bundle is public. In the browser use
+  anonymous access or a visitor's own OAuth token; keep keys on the server (server components, route handlers).
+- **Rich text** is built as React elements: React escapes every text, no HTML string is inserted, link addresses
+  pass `safeHref` (`javascript:` and `data:` become plain text), `target="_blank"` links get
+  `rel="noopener noreferrer"`, unknown tags become neutral `data-custom` wrappers.
+- **Images**: `ExpImage` and `safeImageUrl` accept only `http(s):` addresses and site paths; width, height and srcset
+  widths only as positive integers.
+- What your own `link`, `embed` and `custom` components render is your responsibility. More: [docs/security.md](docs/security.md).
+
+## Related packages
+
+- [@exponentialcms/client](https://github.com/se7enxweb/exponentialcms-client): the GraphQL client the provider holds.
+- [@exponentialcms/richtext](https://github.com/se7enxweb/exponentialcms-richtext): the rich text parser `RichText` uses.
+- [@exponentialcms/next](https://github.com/se7enxweb/exponentialcms-next): Next.js App Router (revalidation, preview); re-exports `RichText` and `ExpImage`.
+- [@exponentialcms/react-router](https://github.com/se7enxweb/exponentialcms-react-router): React Router 7 and Remix loaders; re-exports `RichText` and `ExpImage`.
+- [@exponentialcms/expo](https://github.com/se7enxweb/exponentialcms-expo): React Native components for apps.
+- [@exponentialcms/devtools](https://github.com/se7enxweb/exponentialcms-devtools): cache tags and request ids per component (`devtoolsLabel`).
+
+## Documentation
+
+Start at **[docs/README.md](docs/README.md)** (reading paths for beginners, framework developers, operations and
+maintainers).
+
+| | |
+|---|---|
+| [Getting started](docs/getting-started.md) | the first hour |
+| [Installation](docs/installation.md) | peers and versions |
+| [Configuration](docs/configuration.md) | every prop and option |
+| [API reference](docs/api-reference.md) | every export |
+| [useQuery in depth](docs/hooks.md), [Rich text](docs/richtext.md), [Images](docs/images.md) | deep dives |
+| [SSR, SSG, RSC and the edge](docs/rendering-ssr-ssg-edge.md) | where to fetch |
+| [Authentication](docs/authentication.md), [Errors](docs/errors-and-retries.md), [Caching](docs/caching.md), [Languages](docs/i18n.md) | guides |
+| [Testing](docs/testing.md), [Security](docs/security.md), [Performance](docs/performance.md) | guides |
+| [Troubleshooting](docs/troubleshooting.md), [FAQ](docs/faq.md), [Glossary](docs/glossary.md) | help |
+| [Exponential background](docs/exponential-background.md), [Upgrading](docs/upgrading.md), [Maintainers](docs/maintainers.md) | reference |
+| [Examples](examples/README.md) | 9 runnable programs |
+
+
+Exponential itself: [doc.exponential.earth](https://doc.exponential.earth/) and
+[github.com/se7enxweb/exponential](https://github.com/se7enxweb/exponential).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). The checks CI runs:
+
+```bash
+npm ci
+npm run lint && npm run typecheck && npm test && npm run build && npm run docs:check && npm run examples
+```
 
 ## License
 
