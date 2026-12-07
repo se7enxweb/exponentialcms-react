@@ -89,8 +89,8 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@exponentialcms/client": "github:se7enxweb/exponentialcms-client#52f5c380db4fa626d5d1f5c5e5f1d897bdd04459",
-    "@exponentialcms/richtext": "github:se7enxweb/exponentialcms-richtext#9b002f45ecdb6d4340e08b15c1250a5f81516e12",
+    "@exponentialcms/client": "github:se7enxweb/exponentialcms-client#378605dfd8cb63299cffa4bc430923178e505ab4",
+    "@exponentialcms/richtext": "github:se7enxweb/exponentialcms-richtext#10cb2feb523a252e0666d1fd82e637ea562b1312",
     "@happy-dom/global-registrator": "21.0.4",
     "@types/node": "20.19.43",
     "@types/react": "19.3.3",
