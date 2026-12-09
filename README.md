@@ -12,9 +12,6 @@ an app on its GraphQL API: a provider for the client, a query hook, a rich text 
 npm i @exponentialcms/react @exponentialcms/client @exponentialcms/richtext react
 ```
 
-> Not on npm yet: until the first release, install from GitHub instead:
-> `npm i github:se7enxweb/exponentialcms-react github:se7enxweb/exponentialcms-client github:se7enxweb/exponentialcms-richtext`.
-
 Peer dependencies: `react` 18 or later (CI tests React 19), `@exponentialcms/client` ^1.0.0 and
 `@exponentialcms/richtext` ^1.0.0. Exponential 6.0 or later with the GraphQL API switched on; the field `links` of
 rich text needs Exponential 6.0.15 or later (main). More: [docs/installation.md](docs/installation.md).

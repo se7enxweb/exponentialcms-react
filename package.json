@@ -1,6 +1,6 @@
 {
   "name": "@exponentialcms/react",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "React bindings for the Exponential CMS: a provider for the client, query hooks, a rich text renderer to React elements and an image component for image aliases.",
   "keywords": [
     "exponential",
@@ -79,8 +79,8 @@
     "check:cjs": "node scripts/check-cjs.mjs && node scripts/check-rsc.mjs"
   },
   "peerDependencies": {
-    "@exponentialcms/client": "^1.0.0",
-    "@exponentialcms/richtext": "^1.0.0",
+    "@exponentialcms/client": "^1.0.2",
+    "@exponentialcms/richtext": "^1.0.2",
     "react": ">=18"
   },
   "publishConfig": {
@@ -89,8 +89,8 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@exponentialcms/client": "github:se7enxweb/exponentialcms-client#52f5c380db4fa626d5d1f5c5e5f1d897bdd04459",
-    "@exponentialcms/richtext": "github:se7enxweb/exponentialcms-richtext#9b002f45ecdb6d4340e08b15c1250a5f81516e12",
+    "@exponentialcms/client": "^1.0.2",
+    "@exponentialcms/richtext": "^1.0.2",
     "@happy-dom/global-registrator": "21.0.4",
     "@types/node": "20.19.43",
     "@types/react": "19.3.3",
