@@ -1,6 +1,6 @@
 {
   "name": "@exponentialcms/react",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "React bindings for the Exponential CMS: a provider for the client, query hooks, a rich text renderer to React elements and an image component for image aliases.",
   "keywords": [
     "exponential",
